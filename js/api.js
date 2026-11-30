@@ -25,6 +25,18 @@ function getToken() {
     return Platform.storage.get(TOKEN_KEY) || '';
 }
 
+// 令牌失效（401）：清掉本地令牌并提示一次。
+// 不处理的话，saveData 里的 .catch(()=>{}) 会把 401 吞掉，同步静默失效，用户以为数据丢了。
+let tokenExpiredNotified = false;
+function handleTokenExpired() {
+    if (!getToken()) return;
+    Platform.storage.remove(TOKEN_KEY);
+    Platform.storage.remove(USERNAME_KEY);
+    if (tokenExpiredNotified) return;
+    tokenExpiredNotified = true;
+    showToast('登录已过期，请重新登录（贴纸仍保存在本地）');
+}
+
 function authHeaders() {
     return { 'Authorization': `Bearer ${getToken()}` };
 }
@@ -49,6 +61,10 @@ async function requestJSON(url, options) {
     const text = await res.text();
     let data = null;
     try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+    // 带令牌的请求被 401 拒绝 = 令牌失效；登录/注册接口不带 Authorization，不会误判
+    if (res.status === 401 && options && options.headers && options.headers.Authorization) {
+        handleTokenExpired();
+    }
     if (!res.ok) {
         const rawDetail = data && typeof data === 'object' ? (data.detail || data.message) : '';
         const detail = typeof rawDetail === 'string' ? rawDetail : (rawDetail ? JSON.stringify(rawDetail) : '');
