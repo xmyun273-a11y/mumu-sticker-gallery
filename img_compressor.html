@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片压缩工具</title>
+<style>
+    body { font-family: system-ui, "Microsoft YaHei", sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; color: #333; }
+    h1 { font-size: 1.2rem; }
+    #drop-zone {
+        border: 2px dashed #bbb; border-radius: 8px; padding: 40px 16px;
+        text-align: center; color: #888; cursor: pointer;
+    }
+    #drop-zone.dragover { border-color: #4a90d9; background: #f2f8ff; }
+    #file-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin: 12px 0; }
+    .file-thumb {
+        border: 1px solid #e3e3e3; border-radius: 6px; overflow: hidden;
+        background: #fafafa; text-align: center;
+    }
+    .file-thumb img { display: block; width: 100%; height: 84px; object-fit: contain; background: #fff; }
+    .file-name { font-size: 0.68rem; color: #666; padding: 3px 4px; word-break: break-all; }
+    button { padding: 8px 16px; font-size: 0.9rem; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    .btn { padding: 8px 16px; font-size: 0.9rem; cursor: pointer; border: none; border-radius: 8px; background: #4a90d9; color: #fff; font-family: inherit; }
+    .btn:active { transform: scale(0.97); }
+    .global-controls { display: none; margin-top: 20px; gap: 12px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    #status { display: block; margin: 12px 0 0; font-size: 0.85rem; color: #4a90d9; }
+</style>
+</head>
+<body>
+
+<h1>图片压缩工具（WebP / 最大边 400px）</h1>
+
+<div id="drop-zone">
+    把图片拖到这里，或点击选择（支持多选）
+    <input type="file" id="file-input" accept="image/*" multiple hidden>
+</div>
+
+<div id="file-list"></div>
+
+<div class="global-controls" id="global-controls">
+    <select id="global-category" style="padding: 8px; border-radius: 8px; border: 1px solid #ccc; font-family: inherit; font-size: 1rem; color: #333;">
+        <option value="flower">flower (花朵)</option>
+        <option value="leaf">leaf (叶片)</option>
+        <option value="bud">bud (花苞)</option>
+        <option value="branch">branch (整枝)</option>
+        <option value="vine">vine (藤蔓)</option>
+        <option value="petal">petal (花瓣)</option>
+    </select>
+    <button class="btn" id="pack-btn">一键打包生成 ZIP</button>
+    <button class="btn" id="clear-btn" style="background: #ff7070; color: #fff;">清空列表</button>
+</div>
+<span id="status"></span>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const MAX_SIZE = 400;   // 最大边
+const QUALITY = 0.8;    // WebP 质量
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+const fileList = document.getElementById('file-list');
+const globalControls = document.getElementById('global-controls');
+const globalCategory = document.getElementById('global-category');
+const packBtn = document.getElementById('pack-btn');
+const clearBtn = document.getElementById('clear-btn');
+const statusEl = document.getElementById('status');
+
+let uploadedFiles = [];
+
+// ===== 选择 / 拖拽 =====
+dropZone.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', () => {
+    addFiles(fileInput.files);
+    fileInput.value = ''; // 允许重复选择同一批文件
+});
+
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+});
+
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    addFiles(e.dataTransfer.files);
+});
+
+function addFiles(list) {
+    const imgs = Array.from(list).filter(f => f.type.startsWith('image/'));
+    if (!imgs.length) {
+        statusEl.textContent = '没有可用的图片文件';
+        return;
+    }
+    // 每个文件缓存一个缩略图 URL，清空列表时统一释放
+    imgs.forEach(f => { f.thumbUrl = URL.createObjectURL(f); });
+    uploadedFiles = uploadedFiles.concat(imgs);
+    renderList();
+}
+
+function renderList() {
+    fileList.innerHTML = uploadedFiles.map(f => `
+        <div class="file-thumb">
+            <img src="${f.thumbUrl}" alt="${f.name}">
+            <div class="file-name">${f.name}</div>
+        </div>
+    `).join('');
+    // 有图才显示全局操作栏
+    globalControls.style.display = uploadedFiles.length > 0 ? 'flex' : 'none';
+    statusEl.textContent = uploadedFiles.length ? `已选择 ${uploadedFiles.length} 张` : '';
+}
+
+function clearFiles() {
+    uploadedFiles.forEach(f => URL.revokeObjectURL(f.thumbUrl));
+    uploadedFiles = [];
+    renderList();
+}
+
+clearBtn.addEventListener('click', clearFiles);
+
+// ===== 一键打包 =====
+packBtn.addEventListener('click', async () => {
+    if (!uploadedFiles.length) return;
+    packBtn.disabled = true;
+    clearBtn.disabled = true;
+
+    const category = globalCategory.value;
+    let doneMsg = '';
+
+    try {
+        const zip = new JSZip();
+
+        for (let i = 0; i < uploadedFiles.length; i++) {
+            statusEl.textContent = `压缩中 ${i + 1} / ${uploadedFiles.length} ...`;
+            const blob = await compressImage(uploadedFiles[i]);
+            // 统一命名：分类名_序号.webp
+            zip.file(`${category}_${i + 1}.webp`, blob);
+        }
+
+        statusEl.textContent = '正在打包 zip ...';
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        downloadBlob(zipBlob, `${category}_packed.zip`);
+        doneMsg = `完成！已打包 ${uploadedFiles.length} 张 ${category} 素材`;
+    } catch (err) {
+        console.error(err);
+        doneMsg = '压缩失败：' + err.message;
+    } finally {
+        packBtn.disabled = false;
+        clearBtn.disabled = false;
+        // 打包结束（成功或失败）都清空列表，方便直接处理下一批
+        clearFiles();
+        statusEl.textContent = doneMsg;
+    }
+});
+
+// 单张图片：按原比例缩放到最大边 400px，输出 WebP
+function compressImage(file) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+
+        img.onload = () => {
+            URL.revokeObjectURL(url);
+
+            const scale = Math.min(1, MAX_SIZE / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+
+            const ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
+
+            canvas.toBlob((blob) => {
+                if (!blob) {
+                    reject(new Error('WebP 编码失败：' + file.name));
+                    return;
+                }
+                resolve(blob);
+            }, 'image/webp', QUALITY);
+        };
+
+        img.onerror = () => {
+            URL.revokeObjectURL(url);
+            reject(new Error('图片读取失败：' + file.name));
+        };
+
+        img.src = url;
+    });
+}
+
+function downloadBlob(blob, filename) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+</script>
+
+</body>
+</html>

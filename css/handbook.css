@@ -1,0 +1,459 @@
+/* handbook.css —— A5 手账本骨架（仅在手账模式 #handbook-shell 内生效） */
+
+#handbook-shell {
+    padding: 96px 0 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow: hidden;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* 顶部标题 */
+#handbook-shell .hb-head {
+    position: relative;
+    z-index: 2;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-align: center;
+    padding: 4px 16px 0;
+    color: var(--text-main);
+}
+/* 标题两侧的克制小按钮 */
+#handbook-shell .hb-mini-btn {
+    position: absolute;
+    top: 2px;
+    padding: 2px 8px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.04);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    line-height: 1.6;
+    opacity: 0.6;
+    cursor: pointer;
+    transition: opacity 0.2s ease, background 0.2s ease;
+}
+#handbook-shell .hb-mini-btn:hover { opacity: 1; background: rgba(0, 0, 0, 0.07); }
+#handbook-shell #hb-books-btn { left: 12px; }
+#handbook-shell #hb-newbook-btn { right: 12px; }
+#handbook-shell .hb-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+#handbook-shell .hb-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    opacity: 0.5;
+}
+
+/* 书页舞台 */
+#handbook-shell .hb-stage {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 12px 108px;
+    perspective: 1400px;
+    touch-action: pan-y;
+    --sheet-h: min(68vh, 620px, 112vw);
+    --hb-drag-x: 0px;
+}
+#handbook-shell .hb-stage.is-dragging .hb-sheet { transition: none !important; }
+
+/* A5 ≈ 1 : 1.414 */
+#handbook-shell .hb-sheet {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: var(--sheet-h);
+    width: calc(var(--sheet-h) / 1.4142);
+    background-color: #FFFEFC;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow:
+        0 18px 42px rgba(146, 132, 178, 0.16),
+        0 2px 6px rgba(146, 132, 178, 0.08),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.9);
+    transform: translate(-50%, -50%);
+    transition: transform 0.46s cubic-bezier(0.22, 0.8, 0.28, 1), opacity 0.4s cubic-bezier(0.22, 0.8, 0.28, 1);
+    will-change: transform, opacity;
+}
+#handbook-shell .hb-sheet.pos-current {
+    transform: translate(calc(-50% + var(--hb-drag-x, 0px)), -50%) scale(1);
+    opacity: 1;
+    z-index: 3;
+}
+#handbook-shell .hb-sheet.pos-prev {
+    transform: translate(calc(-50% - 46%), -50%) scale(0.94) rotate(-2.4deg);
+    opacity: 0.5;
+    z-index: 2;
+}
+#handbook-shell .hb-sheet.pos-next {
+    transform: translate(calc(-50% + 46%), -50%) scale(0.94) rotate(2.4deg);
+    opacity: 0.5;
+    z-index: 2;
+}
+#handbook-shell .hb-sheet.pos-hidden {
+    transform: translate(-50%, -50%) scale(0.9);
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+#handbook-shell .hb-sheet.no-anim { transition: none !important; }
+
+/* 纸页叠放的左右内阴影 */
+#handbook-shell .hb-sheet.pos-current::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    box-shadow: inset 8px 0 14px -12px rgba(150, 130, 190, 0.35),
+                inset -8px 0 14px -12px rgba(150, 130, 190, 0.35);
+    pointer-events: none;
+}
+
+/* 三种底纹 */
+#handbook-shell .hb-sheet.tpl-blank { background-image: none; }
+#handbook-shell .hb-sheet.tpl-lined {
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0 27px,
+        #F0F0F0 27px 28px
+    );
+    background-position: 0 34px;
+}
+#handbook-shell .hb-sheet.tpl-grid {
+    background-image:
+        repeating-linear-gradient(to bottom, transparent 0 23px, #EEEEF0 23px 24px),
+        repeating-linear-gradient(to right, transparent 0 23px, #EEEEF0 23px 24px);
+    background-position: 0 28px, 28px 0;
+}
+
+/* 页码 */
+#handbook-shell .hb-folio {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    font-size: 0.62rem;
+    letter-spacing: 0.5px;
+    color: #DCD6E6;
+    font-variant-numeric: tabular-nums;
+}
+
+/* 页内元素层：文字块 / 贴纸 */
+#handbook-shell .hb-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+/* 统一外层容器：定位 / 拖拽 / 选中都作用在这里，内部不再有边框 */
+#handbook-shell .hb-element {
+    position: absolute;
+    overflow: visible;
+    cursor: move;
+    touch-action: none;
+}
+#handbook-shell .hb-element.hb-selected {
+    outline: 1.5px solid rgba(160, 145, 190, 0.8);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+#handbook-shell .hb-element-text { width: 62%; }
+#handbook-shell .text-block {
+    width: 100%;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    cursor: move;
+    touch-action: none;
+}
+#handbook-shell .text-block:focus-within {
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 8px;
+    cursor: text;
+}
+#handbook-shell .text-block .text-input {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 3px 6px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #5F576E;
+    font-family: inherit;
+    line-height: 1.55;
+    min-height: 1.6em;
+    resize: none;
+    overflow: hidden;
+    outline: none;
+    box-shadow: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+    caret-color: #A1729E;
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-appearance: none;
+    appearance: none;
+}
+#handbook-shell .hb-element-sticker .sticker {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    touch-action: none;
+    cursor: grab;
+}
+
+/* 手账专用工具栏：与主站 Dock 共用底部同一层（滚筒切换） */
+#handbook-shell .hb-dock {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translate(-50%, 0);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 10px 28px rgba(146, 132, 178, 0.16);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+    transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.28, 1), opacity 0.35s cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+/* 滚筒切换后：手账 Dock 向下滑出并渐隐 */
+body.dock-swapped #handbook-shell .hb-dock {
+    transform: translate(-50%, calc(100% + 48px));
+    opacity: 0;
+    pointer-events: none;
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    #handbook-shell .hb-dock { background: rgba(255, 255, 255, 0.96); }
+}
+
+#handbook-shell .hb-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 38px;
+    padding: 0 9px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.25s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+#handbook-shell .hb-btn:active { transform: scale(0.94); }
+#handbook-shell .hb-btn:disabled { opacity: 0.3; cursor: default; transform: none; }
+#handbook-shell .hb-indicator {
+    min-width: 46px;
+    text-align: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: var(--text-main);
+    font-variant-numeric: tabular-nums;
+}
+
+/* 手机端：纸张按视口宽度定宽，工具栏更紧凑 */
+@media (max-width: 768px) {
+    #handbook-shell { padding-top: 84px; }
+    #handbook-shell .hb-stage {
+        padding: 6px 6px 96px;
+        --sheet-h: 0px;
+        --sheet-w: 86vw;
+    }
+    #handbook-shell .hb-sheet {
+        width: var(--sheet-w);
+        height: calc(86vw * 1.4142);
+        border-radius: 14px;
+    }
+    #handbook-shell .hb-dock { gap: 2px; padding: 6px 8px; }
+    #handbook-shell .hb-btn { min-width: 36px; min-height: 34px; padding: 0 7px; font-size: 0.9rem; }
+    #handbook-shell .hb-indicator { min-width: 40px; font-size: 0.64rem; }
+}
+
+/* 水族馆深色底时同步压暗 */
+body.is-aquarium:not(.theme-line) #handbook-shell { background: #0f2027; }
+body.is-aquarium:not(.theme-line) #handbook-shell .hb-head,
+body.is-aquarium:not(.theme-line) #handbook-shell .hb-btn,
+body.is-aquarium:not(.theme-line) #handbook-shell .hb-indicator { color: #EAF4FF; }
+body.is-aquarium:not(.theme-line) #handbook-shell .hb-dock {
+    background: rgba(20, 30, 45, 0.9);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ===== v1.7.3 beta2：手账区尺寸 / 间距 / 圆角对齐全局规范 ===== */
+#handbook-shell .hb-btn,
+#handbook-shell .hb-mini-btn {
+    height: var(--btn-h, 36px);
+    min-height: var(--btn-h, 36px);
+    padding: 0 var(--space-sm, 8px);
+    border-radius: var(--radius-pill, 999px);
+    font-size: var(--fs-btn, 0.8rem);
+    line-height: 1;
+}
+/* ===== v1.7.3 beta16：四角缩放手柄 ===== */
+#handbook-shell .hb-resize-handle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid rgba(160, 145, 190, 0.9);
+    box-sizing: border-box;
+    z-index: 9999;
+    touch-action: none;
+}
+#handbook-shell .hb-resize-handle[data-dir="tl"] { top: -4px; left: -4px; cursor: nwse-resize; }
+#handbook-shell .hb-resize-handle[data-dir="br"] { bottom: -4px; right: -4px; cursor: nwse-resize; }
+
+/* 旋转手柄：左下角圆点（顶部不再有圈圈） */
+#handbook-shell .hb-rotate-handle {
+    position: absolute;
+    bottom: -4px;
+    left: -4px;
+    top: auto;
+    transform: none;
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #fff;
+    border: 1.5px solid rgba(160, 145, 190, 0.9);
+    color: rgba(120, 105, 155, 0.95);
+    font-size: 10px;
+    line-height: 1;
+    cursor: grab;
+    z-index: 9999;
+    touch-action: none;
+}
+
+/* ===== v1.7.3 beta20：极简模式适配（纯白/灰阶） ===== */
+body.theme-line #handbook-shell .hb-sheet { background-color: #fff; box-shadow: 0 10px 26px rgba(0,0,0,.07), inset 0 0 0 1px rgba(0,0,0,.06); }
+body.theme-line #handbook-shell .hb-dock { background: rgba(255,255,255,.94); border-color: rgba(0,0,0,.08); box-shadow: 0 6px 18px rgba(0,0,0,.06); }
+body.theme-line #handbook-shell .hb-divider { background: rgba(0,0,0,.1); }
+body.theme-line #handbook-shell .hb-element.hb-selected { outline-color: rgba(0,0,0,.35); }
+body.theme-line #handbook-shell .hb-resize-handle { border-color: rgba(0,0,0,.3); }
+body.theme-line #handbook-shell .hb-rotate-handle { border-color: rgba(0,0,0,.3); color: rgba(0,0,0,.55); }
+body.theme-line #handbook-shell .hb-del-btn { background: #555; }
+body.theme-line #handbook-shell .hb-folio { color: rgba(0,0,0,.25); }
+
+/* ===== v1.7.4：手柄热区放大（透明伪元素扩大点击范围） ===== */
+#handbook-shell .hb-resize-handle::before {
+    content: '';
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: transparent;
+}
+#handbook-shell .hb-rotate-handle::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    background: transparent;
+}
+#handbook-shell .hb-handle-active {
+    box-shadow: 0 0 0 3px rgba(160, 145, 190, 0.20);
+}
+
+/* ===== v1.7.3 beta15：双击选中 + 删除按钮 ===== */
+#handbook-shell .hb-selected { outline: 1.5px solid rgba(160, 145, 190, 0.8); outline-offset: 2px; }
+#handbook-shell .hb-del-btn {
+    position: absolute;
+    top: -10px;
+    right: -10px;
+    left: auto;
+    transform: none;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #E86A6A;
+    color: #fff;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    z-index: 9999;
+}
+
+/* ===== v1.7.3 beta14-fix：手账里复用贴纸素材库，必须压过沉浸层与顶栏 ===== */
+.notebook-sticker-panel { z-index: 10050 !important; }
+#handbook-shell ~ .notebook-sticker-panel,
+body.is-handbook #notebook-sticker-panel { z-index: 10050 !important; }
+
+#handbook-shell .hb-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs, 4px);
+}
+#handbook-shell .hb-divider {
+    width: 1px;
+    height: 16px;
+    margin: 0 var(--space-xs, 4px);
+    background: rgba(0, 0, 0, 0.08);
+}
+#handbook-shell .hb-ico-sticker {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+}
+#handbook-shell .hb-indicator { color: var(--text-main); opacity: 0.5; font-weight: 700; }
+#handbook-shell .hb-dock {
+    padding: var(--space-xs, 4px) var(--space-sm, 8px);
+    gap: var(--space-xs, 4px);
+    border-radius: var(--radius-pill, 999px);
+    background: rgba(255, 255, 255, 0.8);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+#handbook-shell .hb-head {
+    align-items: center;
+    letter-spacing: 0.5px;
+}
+#handbook-shell .hb-mini-btn { top: 0; }
+#handbook-shell .hb-title { cursor: pointer; }
+#handbook-shell .hb-title::after { content: " ✎"; font-size: 0.7em; opacity: 0.35; }
+#handbook-shell .hb-sheet { border-radius: var(--radius-lg, 16px); }
+#handbook-shell .hb-sheet.pos-current::after { border-radius: var(--radius-lg, 16px); }
+
+/* ===== v1.7.5 beta2：文字块未选中时输入框不抢焦点（改为双击选中） ===== */
+#handbook-shell .hb-element-text:not(.hb-selected) .text-input {
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+}

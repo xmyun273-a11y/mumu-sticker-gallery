@@ -1,0 +1,306 @@
+/* base.css —— 变量、重置、基础排版、背景光晕、通用按钮 */
+
+:root {
+    --p: #FF9BBD; 
+    --d: #A1729E;
+    --bg: #FCFAF9;
+    --glass-bg: rgba(255, 255, 255, 0.85); 
+    --glass-border: rgba(255, 255, 255, 0.9);
+    
+    --sticker-exhibit-size: 200px; 
+    
+    --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+    
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    /* ===== 语义变量：便于后续换肤（黑金 / 线条），第一阶段取值与现状完全一致 ===== */
+    --text-main: var(--d);                                   /* 主文字颜色 */
+    --panel-bg: rgba(255, 255, 255, 0.85);                   /* 顶栏 / Dock 等玻璃面板背景 */
+    --panel-bg-strong: rgba(255, 255, 255, 0.92);            /* 弹窗 / 抽屉等更实的面板背景 */
+    --panel-solid: #FFFFFF;                                  /* 下拉菜单等不透明白底 */
+    --panel-border: 1.5px solid rgba(255, 255, 255, 0.9);    /* 面板边框（玻璃亮边） */
+    --panel-border-soft: 1.5px solid rgba(255, 255, 255, 0.6); /* 弹窗 / 抽屉的柔和边框 */
+    --panel-shadow: 0 10px 40px rgba(0, 0, 0, 0.06);         /* 面板阴影 */
+    --glass-blur: blur(16px);                                /* 毛玻璃模糊度 */
+    --btn-bg: color-mix(in srgb, var(--p) 12%, #FFFFFF);      /* 通用按钮底色 */
+    --btn-border: 1.5px solid rgba(0, 0, 0, 0.06);            /* 按钮边框 */
+    --btn-shadow: 0 4px 12px rgba(0, 0, 0, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.8); /* 按钮阴影 */
+    --slider-track: rgba(255, 255, 255, 0.6);                /* 滑块轨道 */
+    --slider-thumb-bg: #fff;                                 /* 滑块圆点底色 */
+    --slider-thumb-border: 2px solid var(--p);               /* 滑块圆点边框 */
+
+    /* 水族馆随机深海配色 */
+    --aq-a: #0f2027;
+    --aq-b: #203a43;
+    --aq-c: #2c5364;
+    --aq-glow: rgba(150, 230, 255, 0.15);
+
+    /* ===== v1.7.3：尺寸 / 间距 / 圆角规范（2·4·8 栅格） ===== */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --btn-h: 36px;
+    --fs-btn: 0.8rem;
+    --radius-pill: 999px;
+    --radius-lg: 16px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background-color: var(--bg);
+    color: var(--text-main);
+    height: 100dvh; 
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    touch-action: none; 
+    transition: background-color 0.8s var(--ease-smooth);
+}
+/* 底层呼吸光晕 */
+.bg-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -2; overflow: hidden; }
+.blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.35; background-color: var(--p); transition: background-color 0.8s var(--ease-smooth); }
+.blob-1 { width: 600px; height: 600px; top: -100px; left: -100px; animation: floatBlob1 26s infinite alternate ease-in-out; }
+.blob-2 { width: 500px; height: 500px; bottom: -100px; right: -100px; animation: floatBlob2 28s infinite alternate ease-in-out; animation-delay: -5s; }
+.blob-3 { width: 400px; height: 400px; top: 40%; left: 40%; animation: floatBlob3 24s infinite alternate ease-in-out; animation-delay: -15s; }
+@keyframes floatBlob1 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(100px, 150px) scale(1.1); } }
+@keyframes floatBlob2 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-120px, -100px) scale(1.2); } }
+@keyframes floatBlob3 { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(-150px, 50px) scale(0.9); } }
+.decorations { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: hidden; }
+.deco-item { position: absolute; font-size: 2rem; color: var(--text-main); animation: floatDeco 8s infinite alternate var(--ease-smooth); transition: color 0.8s var(--ease-smooth); }
+@keyframes floatDeco { 0% { transform: translateY(0) rotate(0deg); } 100% { transform: translateY(-30px) rotate(15deg); } }
+input[type=range] { -webkit-appearance: none; width: 120px; background: transparent; cursor: pointer; }
+input[type=range]:focus { outline: none; }
+input[type=range]::-webkit-slider-runnable-track {
+    width: 100%; height: 8px; cursor: pointer; background: var(--slider-track);
+    border-radius: 10px; border: 1px solid rgba(0,0,0,0.05); box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+}
+input[type=range]::-webkit-slider-thumb {
+    height: 20px; width: 20px; border-radius: 50%; background: var(--slider-thumb-bg);
+    cursor: pointer; -webkit-appearance: none; margin-top: -7px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15), inset 0 2px 2px rgba(255,255,255,1);
+    border: var(--slider-thumb-border);
+    transition: transform 0.3s var(--ease-bounce), border-color 0.3s var(--ease-smooth);
+}
+.btn {
+    background: var(--btn-bg);
+    color: var(--text-main); border: var(--btn-border); 
+    padding: 8px 14px; border-radius: 50px; cursor: pointer; font-weight: bold;
+    box-shadow: var(--btn-shadow);
+    transition: all 0.3s var(--ease-bounce), background-color 0.6s var(--ease-smooth);
+    white-space: nowrap; position: relative;
+    z-index: 1001; 
+}
+#mode-toggle-btn { background: color-mix(in srgb, var(--p) 30%, #FFFFFF); }
+#organize-mode-btn { background: color-mix(in srgb, var(--p) 21%, #FFFFFF); }
+.upload-btn { background: color-mix(in srgb, var(--p) 14%, #FFFFFF); }
+.btn:active { transform: scale(0.94) translateY(0); box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+.btn.active { background: var(--d); color: #fff; border-color: var(--text-main); }
+.btn-danger { background: #ff7070; color: #fff; border: none; box-shadow: 0 4px 12px rgba(255, 112, 112, 0.3); }
+.btn-danger:active { background: #ff5252; box-shadow: 0 2px 6px rgba(255, 112, 112, 0.3); }
+/* ===== 手账笔记模式 ===== */
+/* 手机键盘弹起时禁用浏览器强制放大字体，避免行高被撑崩 */
+body {
+            -webkit-text-size-adjust: 100% !important;
+            text-size-adjust: 100% !important;
+        }
+@media (max-width: 768px) {
+    input[type=range] { width: 55%; }
+    input[type=range]::-webkit-slider-thumb { height: 18px; width: 18px; margin-top: -5px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    input[type=range] { width: 70px; }
+}
+
+/* ===== 主题切换：瞬时冻结过渡，避免换肤瞬间闪出旧轮廓 ===== */
+body.no-transition,
+body.no-transition * { transition: none !important; animation: none !important; }
+
+/* ===== 主题：极简线条（无边框 / 无模糊 / 无阴影，靠底色分层） ===== */
+body.theme-line {
+    --p: #333333;
+    --d: #111111;
+    --bg: #FAFAFA;
+    --text-main: #222222;
+    --panel-bg: #FFFFFF;
+    --panel-bg-strong: #FFFFFF;
+    --panel-solid: #FFFFFF;
+    --panel-border: none;
+    --panel-border-soft: none;
+    --panel-shadow: none;
+    --glass-blur: blur(0px);
+    --btn-bg: transparent;
+    --btn-border: none;
+    --btn-shadow: none;
+    --slider-track: #E0E0E0;
+    --slider-thumb-bg: #222222;
+    --slider-thumb-border: 2px solid #222222;
+}
+/* 隐藏背景光晕与漂浮装饰 */
+body.theme-line .bg-container,
+body.theme-line .decorations { display: none !important; }
+
+/* 所有面板：去毛玻璃、去阴影、去边框，仅靠纯白底色与浅灰背景区分层次 */
+body.theme-line .header,
+body.theme-line .bottom-dock,
+body.theme-line .delete-confirm-bar,
+body.theme-line .side-drawer,
+body.theme-line .manual-box,
+body.theme-line .upload-preview-box,
+body.theme-line .dialog-box,
+body.theme-line .toast-box,
+body.theme-line .dropdown-content,
+body.theme-line .category-menu,
+body.theme-line .account-menu,
+body.theme-line .notebook-sticker-panel,
+body.theme-line .book-content,
+body.theme-line .paper-wrapper {
+    background: #FFFFFF !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+/* 按钮：透明底、无边框无阴影（覆盖各处的马卡龙混色底） */
+body.theme-line .btn,
+body.theme-line #mode-toggle-btn,
+body.theme-line #organize-mode-btn,
+body.theme-line .upload-btn,
+body.theme-line .dock-btn {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+body.theme-line .btn.active {
+    background: #EAEAEA !important;
+    color: #111111 !important;
+}
+/* 菜单项悬浮：极淡灰底 */
+body.theme-line .dropdown-content a:hover,
+body.theme-line .category-menu a:hover,
+body.theme-line .account-menu a:hover {
+    background: rgba(0, 0, 0, 0.04) !important;
+    color: #111111 !important;
+}
+/* 选中态：去掉实心黑底，改用底部渐隐射线 */
+body.theme-line .category-menu a {
+    position: relative;
+}
+body.theme-line .category-menu a.active {
+    background: transparent !important;
+    color: #111111 !important;
+    font-weight: 600 !important;
+}
+/* 抽屉内的分类项：压掉 components.css 的实心主色底 */
+body.theme-line .side-drawer .category-menu a.active {
+    background: transparent !important;
+    color: #111111 !important;
+    border-radius: 4px !important;
+}
+body.theme-line .category-menu a.active::after {
+    content: '';
+    position: absolute;
+    top: 50%; transform: translateY(-50%);
+    left: 15%; right: 15%; height: 1px;
+    background: linear-gradient(90deg, transparent, #222, transparent);
+}
+/* 滑块圆点去掉内阴影，输入框纯白无框 */
+body.theme-line input[type=range]::-webkit-slider-thumb { box-shadow: none; }
+body.theme-line #dialog-input,
+body.theme-line .auth-input { background: #F5F5F5; border: none !important; }
+
+/* 圆角收敛：按钮 / 坞栏改小圆角 */
+body.theme-line .btn,
+body.theme-line .dock-btn { border-radius: 4px !important; }
+/* 顶栏：纯白、无框、无阴影，与页面融合 */
+body.theme-line .header {
+    background: #FFFFFF !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+/* 画廊底色与内发光全部抹平（丢丢模式的彩色光晕也不残留） */
+body.theme-line .gallery {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+/* 水族馆：极简模式下强制浅灰底，深海光效全部失效 */
+body.theme-line.is-aquarium { background: #FAFAFA !important; }
+body.theme-line.is-aquarium .gallery,
+body.theme-line.is-aquarium .gallery.mode-aquarium {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+body.theme-line.is-aquarium .gallery::before,
+body.theme-line.is-aquarium .gallery::after,
+body.theme-line.is-aquarium .bg-container { display: none !important; }
+/* 左下角悬浮的静音 / 手册圆钮：白底、无框、无影 */
+body.theme-line #mute-btn,
+body.theme-line #manual-btn {
+    background: #FFFFFF !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+/* 切模式的过渡遮罩：水族馆默认会渐隐到深色，极简下改为同色底，杜绝先深后浅 */
+body.theme-line #mode-transition-overlay,
+body.theme-line #mode-transition-overlay.to-dark {
+    background: #FAFAFA !important;
+}
+/* 顶栏图标彻底隐藏 */
+body.theme-line #theme-icon { display: none !important; }
+/* 去除所有文字阴影，杜绝 color-mix 残留的彩色光晕 */
+body.theme-line * { text-shadow: none !important; }
+/* 手机端：极简模式也要显示按钮文字（“展览”“菜单”），不能只剩图标 */
+body.theme-line .controls .text-label { display: inline !important; }
+/* 细字重：统一纤细字感；选中态由下方 .active 规则保留 600 */
+body.theme-line .title,
+body.theme-line .btn,
+body.theme-line .dock-btn,
+body.theme-line .manual-title,
+body.theme-line .drawer-title,
+body.theme-line .drawer-section-label,
+body.theme-line .category-menu a,
+body.theme-line .account-menu a,
+body.theme-line .dropdown-content a {
+    font-weight: 500 !important;
+    letter-spacing: 0.5px;
+}
+/* 极简模式：净化漏网的彩色 Emoji —— 字号归零隐藏原字符，伪元素替换为单色文字 */
+body.theme-line #manual-btn,
+body.theme-line #mute-btn,
+body.theme-line #notebook-sticker-btn,
+body.theme-line .controls button[onclick*="toggleDrawer"] { font-size: 0 !important; }
+
+/* 左下角手册：❓ → 黑色 ? */
+body.theme-line #manual-btn::before {
+    content: "?";
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #111111;
+}
+/* 左下角静音：🔊 / 🔇 → 文字「音」 */
+body.theme-line #mute-btn::before {
+    content: "音";
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #111111;
+}
+/* 便签工具栏：🥰 → 文字「贴纸」 */
+body.theme-line #notebook-sticker-btn::before {
+    content: "贴纸";
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 1px;
+    color: #111111;
+}
+/* 顶栏控制台：齿轮消失，仅保留文字（抽屉内的「整理模式」按钮不受影响） */
+body.theme-line .controls button[onclick*="toggleDrawer"] .text-label { font-size: 0.95rem !important; }
+/* 静音状态区分：🔊 → 「音」，🔇 → 「静」 */
+body.theme-line #mute-btn.muted::before { content: "静"; }
+/* 手册红点：仅修正字号，显隐仍由 .show 类控制 */
+body.theme-line #manual-btn .btn-red-dot { font-size: 8px !important; }

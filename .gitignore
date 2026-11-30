@@ -1,0 +1,31 @@
+# ---- 本地一键脚本（不随仓库分发）----
+*.bat
+
+# ---- 数据库（含真实用户数据，绝不能进仓库）----
+*.db
+*.sqlite
+
+# ---- 环境变量与密钥 ----
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# ---- Node / 构建产物 ----
+node_modules/
+builder/node_modules/
+builder/dist/
+
+# ---- 系统与编辑器 ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

@@ -1,0 +1,9 @@
+# 后端依赖：pip install -r requirements.txt
+fastapi>=0.110
+uvicorn[standard]>=0.27
+SQLAlchemy>=2.0
+python-multipart>=0.0.9          # OAuth2PasswordRequestForm 需要
+passlib[bcrypt]>=1.7.4
+bcrypt>=4.0,<4.1                  # passlib 1.7.4 与 bcrypt 4.1+ 有兼容告警
+python-jose[cryptography]>=3.3
+python-dotenv>=1.0                # 可选：自动读取 .env

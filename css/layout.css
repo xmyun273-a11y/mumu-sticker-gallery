@@ -1,0 +1,765 @@
+/* layout.css —— 顶栏、展厅、便签容器等大块布局 */
+
+/* 顶部控制栏 */
+.header {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    width: 95%; max-width: 1200px;
+    background: var(--panel-bg); 
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    border: var(--panel-border); border-radius: 24px; padding: 12px 24px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.06), inset 0 2px 4px rgba(255, 255, 255, 0.5);
+    z-index: 1000; transition: all 0.5s var(--ease-smooth); gap: 20px;
+}
+.title { font-weight: 800; font-size: 1.2rem; color: var(--text-main); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+#theme-icon { font-size: 1.4rem; transition: transform 0.5s var(--ease-bounce); }
+.slider-panel {
+    flex: 1; min-width: 180px; display: flex; justify-content: center; align-items: center; gap: 12px;
+    opacity: 0; pointer-events: none; transition: opacity 0.4s var(--ease-smooth);
+}
+.slider-panel.active { opacity: 1; pointer-events: auto; }
+/* 手账模式下顶栏不再显示缩放/皮筋滑条，避免多余的空白占位 */
+body.is-notebook .header .slider-panel { display: none; }
+/* 便签模式下关闭顶栏毛玻璃，改用不透明底色，消除键盘弹起时的重绘闪烁 */
+body.is-notebook .header {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--bg) !important;
+}
+.slider-label { font-size: 0.9rem; font-weight: bold; white-space: nowrap; }
+/* 手账字体面板（工具栏右侧，靠右对齐） */
+#font-family-select {
+    max-width: 110px;
+    font-family: inherit; font-size: 0.8rem; color: var(--text-main); cursor: pointer;
+}
+@media (max-width: 768px) {
+    .slider-label { font-size: 0.8rem; }
+    #font-family-select { max-width: 96px; font-size: 0.75rem; }
+}
+.controls { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; justify-content: flex-end; white-space: nowrap; }
+/* 按钮文字标签：默认只显示图标，桌面端才显示文字 */
+.controls .text-label { display: none; }
+@media (min-width: 769px) {
+    .controls .text-label { display: inline; }
+}
+/* ===== 底部悬浮操作栏（上传 / 便签架） ===== */
+.bottom-dock {
+    position: fixed;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 50%; transform: translateX(-50%);
+    display: flex; gap: 16px; padding: 8px 16px;
+    background: var(--panel-bg);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+    border: var(--panel-border); border-radius: 50px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    z-index: 999;
+}
+.dock-btn {
+    border: none; background: transparent; color: var(--text-main);
+    font-weight: bold; font-size: 0.95rem; padding: 6px 12px;
+    cursor: pointer; display: flex; align-items: center; gap: 4px;
+    line-height: 1; /* 图标与文字绝对垂直居中 */
+    font-family: inherit; border-radius: 50px;
+    transition: all 0.2s var(--ease-smooth); white-space: nowrap;
+    position: relative; z-index: 2; /* 压在滑动胶囊之上，保证可点击 */
+}
+/* 当前所在模块的按钮：只加粗，文字保持主题深色 */
+.dock-btn.active { font-weight: 800; }
+/* 滑动胶囊：跟随当前模块按钮 */
+.dock-pill {
+    position: absolute;
+    top: 6px;
+    left: 0;
+    height: calc(100% - 12px);
+    width: 0;
+    border-radius: 999px;
+    background-color: color-mix(in srgb, var(--p) 25%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p) 35%, transparent);
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 0;
+    pointer-events: none;
+}
+/* 极简模式：胶囊改为极淡的灰黑 */
+body.theme-line .dock-pill {
+    background-color: rgba(0, 0, 0, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+}
+.dock-btn:hover { background: transparent; }
+.dock-btn:active { transform: scale(0.94); }
+/* 展厅容器 */
+.gallery { flex: 1; position: relative; isolation: isolate; width: 100vw; height: 100%; padding: 160px 40px 96px; overflow: hidden; background: transparent; } /* 底部 96px 避开悬浮 Dock */
+.gallery.mode-exhibit { display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 30px; overflow-y: auto; }
+.gallery.mode-physics { display: block; }
+.gallery.mode-aquarium { display: block; }
+.gallery.mode-exhibit {
+    border: none; outline: none; box-shadow: none;
+}
+/* 丢丢模式：马卡龙光晕 + 柔和内阴影 */
+.gallery.mode-physics {
+    background:
+        radial-gradient(circle at 10% 10%, color-mix(in srgb, var(--p) 25%, transparent), transparent 60%),
+        radial-gradient(circle at 90% 90%, color-mix(in srgb, var(--d) 20%, transparent), transparent 60%);
+    box-shadow: inset 0 0 40px color-mix(in srgb, var(--p) 15%, transparent);
+}
+/* 水族馆模式：随机深海渐变 + 顶光 */
+.gallery.mode-aquarium {
+    background: linear-gradient(180deg, var(--aq-a) 0%, var(--aq-b) 50%, var(--aq-c) 100%);
+    border: none; outline: none;
+    box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.6);
+    transition: background 0.6s var(--ease-smooth);
+}
+.gallery.mode-aquarium::before {
+    content: ''; position: absolute; inset: 0; z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% -20%, var(--aq-glow) 0%, transparent 70%);
+    transition: background 0.6s var(--ease-smooth);
+}
+/* 水族馆模式的全局深色主题适配 */
+body.is-aquarium .header {
+    background: rgba(20, 35, 60, 0.85);
+    border-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+body.is-aquarium .header .title,
+body.is-aquarium .header .slider-label,
+body.is-aquarium .header #val-exhibit-size,
+body.is-aquarium .header #val-rubber-length {
+    color: #E2F1F8;
+}
+body.is-aquarium .header .btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: #E2F1F8;
+    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: none;
+}
+body.is-aquarium .header .btn.active {
+    background: var(--p);
+    color: #fff;
+    border-color: var(--p);
+}
+/* 深色头部下的按钮强制适配（覆盖 ID 级主题色背景） */
+body.is-aquarium .header .btn, body.is-aquarium #mode-toggle-btn {
+            background: rgba(255, 255, 255, 0.15) !important;
+            color: #fff !important;
+            border-color: rgba(255, 255, 255, 0.2) !important;
+            box-shadow: none !important;
+        }
+body.is-aquarium .header .btn.active,
+body.is-aquarium .header #mode-toggle-btn.active {
+    background: var(--p) !important;
+    color: #fff !important;
+    border-color: var(--p) !important;
+}
+/* 模式切换遮罩 */
+#mode-transition-overlay {
+    position: fixed; inset: 0; z-index: 99999; pointer-events: none;
+    background: var(--bg); opacity: 0; transition: opacity 0.3s ease;
+}
+#mode-transition-overlay.to-dark { background: #0f2027; }
+#mode-transition-overlay.active { opacity: 1; }
+.notebook-container {
+    position: fixed; inset: 0; z-index: 500;
+    display: none; justify-content: center; align-items: center;
+    /* 全屏透明，避免键盘弹起时整屏重绘（底层的马卡龙 blob 依然可见） */
+    background: transparent !important;
+    transition: background 0.8s; box-sizing: border-box;
+    overflow: visible; /* 不裁切拖出书页的贴纸 */
+}
+.notebook-container.show { display: flex; }
+/* 书本的物理实体 */
+.book-wrapper {
+    position: relative;
+    z-index: 2; /* 书页在花卉之上，纸张遮住中间，只露出四周的花 */
+    width: 800px; max-width: 95vw; height: 600px; max-height: 85vh;
+    opacity: 0; transform: translateY(20px);
+    transition: all 0.4s var(--ease-smooth);
+}
+.notebook-container.is-open .book-wrapper {
+    opacity: 1; transform: translateY(0);
+}
+/* 书页 */
+.book-content {
+    position: absolute; inset: 0;
+    /* 核心：极低的不透明度（0.35），让底部的呼吸光晕完全透上来，带有玻璃般的轻盈感 */
+    background: rgba(255, 255, 255, 0.35);
+    border-radius: 4px 12px 12px 4px;
+    /* 阴影稍微柔和一点，不要显得太厚重 */
+    box-shadow: inset 10px 0 20px -10px rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.05);
+    display: flex; flex-direction: column; overflow: visible; /* 允许花朵伸出纸张边缘 */
+    z-index: 2;
+    /* 不加任何 backdrop-filter，就靠 rgba 的通透感 */
+}
+@media (max-width: 768px) {
+    /* 顶栏瘦身：竖排、收紧间距，避免虚胖与下方空白 */
+    .header {
+        top: 8px; width: 96%; padding: 4px 10px 16px 10px !important; /* 底部留出 16px 空间，避开收起条 */ border-radius: 16px;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0; /* 防止高度被撑开 */
+    }
+    /* 手机端隐藏的滑条完全不占位 */
+    .slider-panel {
+        display: none; /* 默认完全隐藏 */
+    }
+    .slider-panel.active {
+        display: flex;
+        height: auto;
+        margin-top: 4px;
+        width: 100%;
+        justify-content: space-between;
+    }
+    /* 手账模式下滑条绝对不出现 */
+    body.is-notebook .header .slider-panel {
+        display: none !important;
+    }
+    /* 手账容器：跟随键盘高度变化，允许纵向滚动（显隐仍由 .show 控制） */
+    .notebook-container {
+        padding-top: 170px !important; /* 下移书页，避开顶部控制栏 */
+        padding-bottom: 20px !important;
+        justify-content: center !important;
+        transition: padding-top 0.4s ease;
+        height: 100dvh !important; /* 使用动态视口高度，跟随键盘弹起而变矮 */
+        align-items: flex-start !important; /* 强制靠上，避免被居中挤压 */
+        overflow-y: auto !important; /* 允许纵向滚动，让用户能划到输入框 */
+    }
+    /* 顶部控制栏收起后，书页整体上移，避免大片空白 */
+    body:has(.header.header-collapsed) .notebook-container {
+        padding-top: 90px !important;
+    }
+    /* 书页：固定尺寸，键盘弹起时绝不缩水、不被 flex 挤压 */
+    .book-wrapper {
+        width: 76vw !important;
+        max-width: 76vw !important;
+        height: 56vh !important;
+        min-height: 400px;
+        margin: 0 auto !important;
+        flex-shrink: 0 !important;
+    }
+    .book-content { height: 100%; }
+    #font-family-select { max-width: none; }
+}
+.gallery.organize-mode .select-circle { display: flex; }
+.gallery.organize-mode .sticker-wrapper { animation: none; }
+.gallery.organize-mode .drag-handle { display: flex; }
+/* ===== 控制栏收起 / 展开条（挂在控制栏底部，属于控制栏的一部分） ===== */
+.header-collapse-bar {
+    display: flex;
+    position: absolute; left: 50%; bottom: -14px;
+    transform: translateX(-50%);
+    width: 76px; height: 14px; padding: 0; border: none;
+    border-radius: 0 0 10px 10px;
+    background: inherit; color: var(--text-main);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+    transition: transform 0.3s var(--ease-bounce), background 0.5s var(--ease-smooth);
+    -webkit-tap-highlight-color: transparent;
+    z-index: 1001;
+}
+.header-collapse-bar .collapse-grip {
+    width: 28px; height: 3px; border-radius: 2px;
+    background: currentColor; opacity: 0.4;
+    transition: width 0.3s var(--ease-bounce), opacity 0.3s;
+}
+.header-collapse-bar:active { transform: translateX(-50%) scale(0.94); }
+.header-collapse-bar:active .collapse-grip { width: 20px; opacity: 0.7; }
+body.is-aquarium .header-collapse-bar { color: #fff; }
+/* 收起：控制栏连同收起条一起上移，收起条停在屏幕顶部作为展开把手 */
+.header.header-collapsed { transform: translate(-50%, calc(-100% - 4px)); }
+.header.header-collapsed .collapse-grip { width: 22px; opacity: 0.75; }
+/* 收起后贴纸区域平滑上移（桌面端） */
+.gallery { transition: padding-top 0.5s var(--ease-smooth); }
+.header.header-collapsed ~ .gallery { padding-top: 34px; }
+@media (max-width: 768px) {
+    .header {
+                backdrop-filter: none; -webkit-backdrop-filter: none;
+                background: rgba(255, 255, 255, 0.98);
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+            }
+    body.is-aquarium .header { background: rgba(20, 35, 60, 0.98); }
+    .header {
+        top: 8px; width: 96%; padding: 4px 10px 16px 10px !important; /* 底部留出 16px 空间，避开收起条 */ border-radius: 16px;
+        flex-direction: column; gap: 8px;
+    }
+    /* 第一行：操作按钮，绝对不换行；图标化后平分宽度 */
+    .controls {
+        width: 100%; order: -1; margin-bottom: 2px;
+        display: flex; justify-content: space-between; align-items: center;
+        flex-wrap: nowrap; gap: 6px;
+    }
+    .controls .btn {
+        flex: 1; padding: 6px 0; font-size: 0.9rem; border-radius: 12px;
+        display: flex; justify-content: center; align-items: center;
+    }
+    /* 外层包装容器也平分 5 等份宽度 */
+    .controls .dropdown,
+    .controls .category-dropdown,
+    .controls .account-dropdown { flex: 1 1 0; }
+    .controls .dropdown-btn { width: 100%; }
+    .controls #login-btn { max-width: none; }
+    /* 第二行：标题和滑块 */
+    .title { width: 100%; justify-content: center; font-size: 1rem; margin: 4px 0; }
+    .slider-panel { width: 100%; justify-content: space-between; padding: 0; }
+    .slider-label { font-size: 0.8rem; }
+    /* 底部多留 60px，避开悬浮 Dock */
+    .gallery { padding: 200px 10px 240px; } 
+    .gallery.mode-exhibit { gap: 15px 8px; }
+    /* 收起控制栏后让贴纸区域平滑上移 */
+    .gallery { transition: padding-top 0.5s var(--ease-smooth); }
+    .header.header-collapsed ~ .gallery { padding-top: 24px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+    .header {
+        top: 4px; width: 98%; padding: 5px 10px; border-radius: 14px;
+        flex-direction: row; align-items: center; gap: 8px;
+    }
+    .title { width: auto; flex: none; margin: 0; font-size: 0.8rem; gap: 4px; }
+    #theme-icon { font-size: 1rem; }
+    .controls { width: auto; flex: none; order: 0; margin: 0; gap: 4px; flex-wrap: nowrap; }
+    /* 横屏恢复单行紧凑布局，覆盖竖屏的等分与图标化规则 */
+    .controls .btn { flex: none; padding: 5px 10px; font-size: 0.8rem; }
+    /* 横屏手机宽度可能 >768px，必须再次隐藏文字标签 */
+    .controls .text-label { display: none; }
+    .controls .dropdown,
+    .controls .category-dropdown,
+    .controls .account-dropdown { flex: 0 0 auto; }
+    .controls #login-btn { max-width: 70px; }
+    .slider-panel { width: auto; flex: 1; gap: 6px; padding: 0 6px; }
+    .slider-label { font-size: 0.7rem; }
+    .gallery { padding: 72px 10px 120px; }
+    .gallery.mode-exhibit { gap: 10px 8px; }
+    .gallery { transition: padding-top 0.5s var(--ease-smooth); }
+    .header.header-collapsed ~ .gallery { padding-top: 24px; }
+}
+@media (max-width: 768px) {
+    body.keyboard-open .header {
+        /* 保留原有的水平居中位移，只叠加向上隐藏 */
+        transform: translate(-50%, -120%);
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+    body.keyboard-open .notebook-container {
+        padding-top: 20px !important; /* 顶栏隐身后，便签顺势顶上去 */
+        transition: padding-top 0.3s ease;
+    }
+}
+
+/* ===== v1.7.0 beta2：顶栏磨砂化 + 全局尺寸微缩 ===== */
+
+/* 顶栏：半透明白 + 浅磨砂，圆角统一 20px，纵向收紧约 12% */
+.header {
+    background: rgba(255, 255, 255, 0.75);
+    border-radius: 20px;
+    padding: 10px 22px;
+    gap: 16px;
+}
+/* 支持磨砂时才启用 blur，避免不支持时文字压在半透明底上看不清 */
+@supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .header {
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+    }
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    .header { background: rgba(255, 255, 255, 0.94); }
+}
+
+/* 底部 Dock：内部 padding 收紧、完全胶囊化 */
+.bottom-dock {
+    padding: 6px 14px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+.dock-btn { padding: 6px 10px; }
+
+/* 手机端：胶囊自适应宽度，按钮紧凑居中，左侧留出悬浮按钮的安全距离 */
+@media (max-width: 768px) {
+    .bottom-dock {
+        width: auto;
+        /* 居中后左右各留约 60px，避开左侧 46px 的静音 / 手册按钮 */
+        max-width: calc(100% - 120px);
+        padding: 4px 10px;
+        gap: 2px;
+        box-sizing: border-box;
+    }
+    .dock-btn {
+        flex: 0 0 auto;
+        min-width: 0;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 4px 6px;
+        font-size: 0.75rem;
+        line-height: 1;
+    }
+    /* 防重叠兜底：左侧悬浮按钮始终压在 Dock 之上 */
+    #manual-btn { z-index: 10000; }
+    #mute-btn { z-index: 10000; }
+}
+
+@media (max-width: 768px) {
+    .header {
+        border-radius: 20px;
+        padding: 3px 10px 14px 10px !important; /* 原 4/16 → 顶 3、底 14，高度约缩 12% */
+        gap: 6px;
+    }
+}
+
+@media (max-height: 500px) and (orientation: landscape) {
+    .header {
+        padding: 5px 14px;
+        border-radius: 18px;
+        gap: 8px;
+    }
+}
+
+/* ===== v1.7.0 beta3：水族馆速度滑块 + 全局暗色 UI ===== */
+
+/* 速度控制块：默认不占位，仅水族馆模式显示（其余滑条在水族馆下隐藏） */
+#aquarium-speed-control { display: none; }
+body.is-aquarium .header .slider-panel { display: none; }
+body.is-aquarium .header #aquarium-speed-control {
+    display: flex;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* 顶栏：深蓝半透明 + 磨砂（极简模式下保持纯白，故排除 theme-line） */
+body.is-aquarium:not(.theme-line) .header {
+    background: rgba(20, 30, 45, 0.85);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+@supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    body.is-aquarium:not(.theme-line) .header,
+    body.is-aquarium:not(.theme-line) .bottom-dock {
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        backdrop-filter: blur(18px) saturate(140%);
+    }
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    /* 不支持磨砂时退回更深的不透明底，保证文字可读 */
+    body.is-aquarium:not(.theme-line) .header,
+    body.is-aquarium:not(.theme-line) .bottom-dock {
+        background: rgba(20, 30, 45, 0.96);
+    }
+}
+body.is-aquarium:not(.theme-line) .header #val-aquarium-speed { color: #DCEBFF; }
+
+/* 顶栏内的按钮 / 齿轮 / 下拉框：暗色底、浅色字 */
+body.is-aquarium:not(.theme-line) .header .btn,
+body.is-aquarium:not(.theme-line) #mode-toggle-btn {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: #EAF4FF !important;
+}
+body.is-aquarium:not(.theme-line) .header .btn.active,
+body.is-aquarium:not(.theme-line) .header #mode-toggle-btn.active {
+    background: var(--p) !important;
+    border-color: var(--p) !important;
+    color: #fff !important;
+}
+body.is-aquarium:not(.theme-line) .dropdown-content {
+    background: rgba(16, 26, 40, 0.98);
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* 底部 Dock：暗色磨砂胶囊 + 纯白文字 */
+body.is-aquarium:not(.theme-line) .bottom-dock {
+    background: rgba(20, 30, 45, 0.86);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+body.is-aquarium:not(.theme-line) .dock-btn { color: #FFFFFF; }
+body.is-aquarium:not(.theme-line) .dock-btn:hover { background: transparent; }
+
+/* 滑块：暗色轨道 + 亮色圆点 */
+body.is-aquarium:not(.theme-line) input[type=range]::-webkit-slider-runnable-track {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+body.is-aquarium:not(.theme-line) input[type=range]::-webkit-slider-thumb {
+    background: #EAF6FF;
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* 移动端沿用不透明深底：与现有“手机端禁用顶栏磨砂”的做法保持一致，避免键盘弹起闪烁 */
+@media (max-width: 768px) {
+    body.is-aquarium:not(.theme-line) .header {
+        background: rgba(20, 30, 45, 0.96);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+
+/* ===== v1.7.0 beta4：水族馆侧滑控制台暗色化 ===== */
+
+/* 抽屉：深蓝半透明 + 磨砂，与顶栏同一档质感 */
+body.is-aquarium:not(.theme-line) .side-drawer {
+    background: rgba(20, 30, 45, 0.92);
+    border-left-color: rgba(255, 255, 255, 0.1);
+    box-shadow: -10px 0 40px rgba(0, 0, 0, 0.5);
+}
+@supports ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    body.is-aquarium:not(.theme-line) .side-drawer {
+        -webkit-backdrop-filter: blur(18px) saturate(140%);
+        backdrop-filter: blur(18px) saturate(140%);
+    }
+}
+@supports not ((backdrop-filter: blur(2px)) or (-webkit-backdrop-filter: blur(2px))) {
+    /* 不支持磨砂时退回更深的不透明底 */
+    body.is-aquarium:not(.theme-line) .side-drawer {
+        background: rgba(20, 30, 45, 0.97);
+    }
+}
+
+/* 标题 / 分类标题 / 列表文字：浅色 */
+body.is-aquarium:not(.theme-line) .side-drawer .drawer-title,
+body.is-aquarium:not(.theme-line) .side-drawer .drawer-section-label,
+body.is-aquarium:not(.theme-line) .side-drawer .category-menu a,
+body.is-aquarium:not(.theme-line) .side-drawer .account-menu a {
+    color: #EAF4FF;
+}
+/* 抽屉内按钮（整理 / 主题 / 全部分类 / 用户名）：覆盖原有的 !important 深色字 */
+body.is-aquarium:not(.theme-line) .side-drawer #organize-mode-btn,
+body.is-aquarium:not(.theme-line) .side-drawer .category-btn,
+body.is-aquarium:not(.theme-line) .side-drawer .login-btn,
+body.is-aquarium:not(.theme-line) .side-drawer .theme-btn {
+    color: #EAF4FF !important;
+}
+
+/* 分割线：统一压暗 */
+body.is-aquarium:not(.theme-line) .side-drawer .drawer-title {
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+body.is-aquarium:not(.theme-line) .side-drawer .drawer-section + .drawer-section {
+    border-top-color: rgba(255, 255, 255, 0.1);
+}
+
+/* 列表项悬停 / 选中：半透明白底 + 纯白文字 */
+body.is-aquarium:not(.theme-line) .side-drawer #organize-mode-btn:hover,
+body.is-aquarium:not(.theme-line) .side-drawer .category-btn:hover,
+body.is-aquarium:not(.theme-line) .side-drawer .login-btn:hover,
+body.is-aquarium:not(.theme-line) .side-drawer .theme-btn:hover,
+body.is-aquarium:not(.theme-line) .side-drawer .category-menu a:hover,
+body.is-aquarium:not(.theme-line) .side-drawer .account-menu a:hover {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #FFFFFF !important;
+}
+body.is-aquarium:not(.theme-line) .side-drawer #organize-mode-btn.active,
+body.is-aquarium:not(.theme-line) .side-drawer .category-menu a.active {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: #FFFFFF !important;
+}
+
+/* 危险项（退出登录等）保持红色语义 */
+body.is-aquarium:not(.theme-line) .side-drawer .account-menu a.menu-danger,
+body.is-aquarium:not(.theme-line) .side-drawer .category-menu a.menu-danger {
+    color: #FF8A8A !important;
+}
+body.is-aquarium:not(.theme-line) .side-drawer .account-menu a.menu-danger:hover,
+body.is-aquarium:not(.theme-line) .side-drawer .category-menu a.menu-danger:hover {
+    background: rgba(255, 112, 112, 0.14) !important;
+    color: #FF8A8A !important;
+}
+
+/* ===== v1.7.1：书架默认模式偏好（抽屉单选） ===== */
+.shelf-mode-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: background 0.2s var(--ease-smooth);
+}
+.shelf-mode-option:hover { background: rgba(255, 255, 255, 0.5); }
+body.is-aquarium:not(.theme-line) .shelf-mode-option:hover { background: rgba(255, 255, 255, 0.1); }
+.shelf-mode-option input {
+    appearance: none; -webkit-appearance: none;
+    width: 14px; height: 14px; margin: 0;
+    border: 2px solid var(--text-main);
+    border-radius: 50%;
+    opacity: 0.4;
+    cursor: pointer;
+    transition: all 0.2s var(--ease-smooth);
+}
+.shelf-mode-option input:checked {
+    opacity: 1;
+    border-color: var(--p);
+    box-shadow: inset 0 0 0 3px var(--bg), 0 0 0 1px var(--p);
+    background: var(--p);
+}
+body.is-aquarium:not(.theme-line) .shelf-mode-option input { border-color: #EAF4FF; }
+body.is-aquarium:not(.theme-line) .shelf-mode-option input:checked {
+    border-color: var(--p);
+    box-shadow: inset 0 0 0 3px rgba(20, 30, 45, 0.92), 0 0 0 1px var(--p);
+}
+
+/* ===== v1.7.1：手账簿全屏占位壳 ===== */
+.handbook-shell {
+    position: fixed;
+    inset: 0;
+    z-index: 500; /* 低于顶栏(1000)与底部 Dock(999) */
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 120px 24px 140px;
+    box-sizing: border-box;
+    background: var(--bg);
+}
+.handbook-shell.show { display: flex; }
+.handbook-shell-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+}
+.handbook-shell-icon { font-size: 3rem; line-height: 1; }
+.handbook-shell-title {
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: var(--text-main);
+    opacity: 0.6;
+}
+body.is-aquarium:not(.theme-line) .handbook-shell { background: #0f2027; }
+body.is-aquarium:not(.theme-line) .handbook-shell-title { color: #EAF4FF; }
+
+/* ===== v1.7.2 beta2：手机端顶栏上下两行排版 ===== */
+@media (max-width: 768px) {
+    .header {
+        top: 10px;
+        width: calc(100% - 20px);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: 10px 14px !important;
+        box-sizing: border-box;
+    }
+    .header .title {
+        order: -1;
+        width: 100%;
+        justify-content: center;
+        font-size: 1.05rem;
+    }
+    .header .slider-panel { min-width: 0; }
+    .header .controls { order: 2; justify-content: center; }
+}
+
+/* ===== v1.7.2 beta2：手账沉浸视图 ===== */
+/* 手账模式下主站顶栏只保留底部折叠横条，内容整体淡出（唤出后恢复） */
+body.is-handbook .header { transition: background 0.35s var(--ease-smooth), box-shadow 0.35s var(--ease-smooth); }
+body.is-handbook .header > *,
+body.is-handbook .header .controls { transition: opacity 0.3s var(--ease-smooth); }
+body.is-handbook:not(.header-pinned) .header {
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    pointer-events: none;
+}
+body.is-handbook:not(.header-pinned) .header > *:not(.header-collapse-bar),
+body.is-handbook:not(.header-pinned) .header .controls {
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+/* 保留折叠横条：去掉托座白底，只留握把 */
+body.is-handbook:not(.header-pinned) .header .header-collapse-bar {
+    pointer-events: auto !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    border: none !important;
+}
+body.is-handbook .header .header-collapse-bar .collapse-grip { opacity: 1; }
+/* 顶栏隐藏后纸张贴近顶部，仅保留安全区 */
+body.is-handbook #handbook-shell {
+    padding-top: calc(10px + env(safe-area-inset-top));
+}
+
+/* ===== v1.7.2 beta2：Dock 滚筒切换 ===== */
+/* 主站 Dock 与手账 Dock 共用底部同一层，切换时整体滑动 */
+body.is-handbook #bottom-dock {
+    transition: transform 0.45s var(--ease-smooth), opacity 0.35s var(--ease-smooth);
+}
+/* 默认（手账沉浸）：主站 Dock 藏到屏幕下方 */
+body.is-handbook:not(.dock-swapped) #bottom-dock {
+    transform: translate(-50%, calc(100% + 48px));
+    opacity: 0;
+    pointer-events: none;
+}
+/* 切换后：主站 Dock 滑回原位 */
+body.dock-swapped #bottom-dock {
+    transform: translate(-50%, 0);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* 底部横条把手：仅手账模式下出现 */
+.dock-handle {
+    position: fixed;
+    left: 50%;
+    bottom: max(4px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    margin: 0;
+    padding: 4px 12px;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.25s var(--ease-smooth);
+}
+.dock-handle::after {
+    content: "";
+    width: 40px;
+    height: 5px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.2);
+    transition: background 0.25s var(--ease-smooth);
+}
+body.is-handbook .dock-handle { display: flex; }
+body.dock-swapped .dock-handle::after { background: rgba(0, 0, 0, 0.38); }
+body.is-aquarium:not(.theme-line) .dock-handle { background: rgba(255, 255, 255, 0.08); }
+body.is-aquarium:not(.theme-line) .dock-handle::after { background: rgba(255, 255, 255, 0.4); }
+
+/* ===== v1.7.3 beta2：全局尺寸 / 间距 / 圆角规范化 ===== */
+.dock-btn, #manual-btn, #mute-btn {
+    height: var(--btn-h, 36px);
+    min-height: var(--btn-h, 36px);
+    padding: 0 var(--space-sm, 8px);
+    border-radius: var(--radius-pill, 999px);
+    font-size: var(--fs-btn, 0.8rem);
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.bottom-dock { padding: var(--space-xs, 4px) var(--space-sm, 8px); gap: var(--space-xs, 4px); }
+.btn svg, .dock-btn svg, #manual-btn svg, #mute-btn svg { height: 1.1em; width: auto; }
+@media (max-width: 768px) {
+    .dock-btn, #manual-btn, #mute-btn {
+        height: clamp(32px, 8vw, 40px);
+        min-height: clamp(32px, 8vw, 40px);
+    }
+}
+
+/* ===== v1.7.3 beta3：书架模块收纳左下悬浮按钮，展览模块恢复显示 ===== */
+body.is-handbook #manual-btn,
+body.is-handbook #mute-btn,
+body.is-notebook #manual-btn,
+body.is-notebook #mute-btn { display: none !important; }
+/* 抽屉里的“设置与帮助”按钮：极简模式去掉 Emoji */
+body.theme-line #drawer-manual-btn .drawer-emoji,
+body.theme-line #drawer-mute-btn .drawer-emoji { display: none; }

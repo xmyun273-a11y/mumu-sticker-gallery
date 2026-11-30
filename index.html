@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>沐沐的贴纸展览馆</title>
+    <link rel="stylesheet" href="css/base.css?v=1.7.6">
+    <link rel="stylesheet" href="css/layout.css?v=1.7.6">
+    <link rel="stylesheet" href="css/components.css?v=1.7.6">
+    <link rel="stylesheet" href="css/handbook.css?v=1.7.6">
+    <script src="js/lib/matter.min.js?v=1.7.6"></script>
+</head>
+<body>
+
+    <div class="bg-container">
+        <div class="blob blob-1"></div><div class="blob blob-2"></div><div class="blob blob-3"></div>
+    </div>
+    <div class="decorations" id="decorations"></div>
+
+    <button id="mute-btn" aria-label="音效开关" title="音效开关">🔊</button>
+    <button id="manual-btn" aria-label="使用手册" title="使用手册">❓<span class="btn-red-dot" id="manual-red-dot"></span></button>
+
+    <div class="header">
+        <div class="title"><span id="theme-icon">🌸</span> <span>贴纸展览馆</span></div>
+        
+        <div class="slider-panel active" id="slider-exhibit">
+            <span class="slider-label">贴纸缩放</span>
+            <input type="range" id="range-exhibit-size" min="90" max="125" value="100">
+            <span id="val-exhibit-size" style="font-size:0.8rem; font-weight:bold; width:35px;">1.00x</span>
+        </div>
+
+        <div class="slider-panel" id="slider-physics">
+            <span class="slider-label">皮筋长度</span>
+            <input type="range" id="range-rubber-length" min="10" max="50" value="15">
+            <span id="val-rubber-length" style="font-size:0.8rem; font-weight:bold; width:30px;">15%</span>
+        </div>
+
+        <!-- 水族馆专属：速度档位（默认隐藏，body.is-aquarium 时显示） -->
+        <div class="slider-panel" id="aquarium-speed-control">
+            <span class="slider-label">水族馆速度</span>
+            <input type="range" id="range-aquarium-speed" min="0" max="4" step="1" value="2">
+            <span id="val-aquarium-speed" style="font-size:0.8rem; font-weight:bold; width:56px; white-space:nowrap;">🐟 基准</span>
+        </div>
+
+        <div class="controls">
+            <div class="dropdown">
+                <button class="btn dropdown-btn" id="mode-toggle-btn" onclick="toggleDropdown(event)">
+                    <span id="current-mode-icon">🖼️</span>
+                    <span class="text-label" id="current-mode-text"> 展览</span>
+                    <span class="arrow-icon">▼</span>
+                </button>
+                <div class="dropdown-content" id="mode-menu">
+                    <a data-mode="exhibit" data-label="展览模式" onclick="switchMode('exhibit')">🖼️ 展览模式</a>
+                    <a data-mode="physics" data-label="丢丢模式" onclick="switchMode('physics')">🏀 丢丢模式</a>
+                    <a data-mode="aquarium" data-label="水族馆" onclick="switchMode('aquarium')">🌊 水族馆</a>
+                </div>
+            </div>
+            <button class="btn" onclick="toggleDrawer(true)">⚙️<span class="text-label"> 控制台</span><span class="dot-badge" id="drawer-red-dot" style="display:none;"></span></button>
+        </div>
+        <input type="file" id="file-input" accept="image/png, image/webp" multiple>
+
+        <button class="header-collapse-bar" id="header-collapse-bar" onclick="toggleHeaderCollapse()"
+                aria-label="收起控制栏" aria-expanded="true">
+            <span class="collapse-grip"></span>
+        </button>
+    </div>
+
+    <!-- 侧边抽屉：低频操作（整理 / 分类 / 账号） -->
+    <div id="drawer-overlay" class="drawer-overlay" onclick="toggleDrawer(false)"></div>
+    <div id="side-drawer" class="side-drawer">
+        <div class="drawer-title">控制台</div>
+        <div class="drawer-section">
+            <button class="btn" id="organize-mode-btn" onclick="toggleOrganizeMode(); toggleDrawer(false)">🗂️ 整理模式</button>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-label">主题风格</div>
+            <button class="btn theme-btn" onclick="applyThemeMode('macaron')">马卡龙模式</button>
+            <button class="btn theme-btn" onclick="applyThemeMode('line')">极简模式</button>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-label">点击书架默认进入</div>
+            <label class="shelf-mode-option">
+                <input type="radio" name="shelf-default-mode" value="notebook" onchange="setShelfDefaultMode('notebook')">
+                <span>📝 便签本</span>
+            </label>
+            <label class="shelf-mode-option">
+                <input type="radio" name="shelf-default-mode" value="handbook" onchange="setShelfDefaultMode('handbook')">
+                <span>📚 手账簿</span>
+            </label>
+        </div>
+        <div class="drawer-section shelf-only">
+            <div class="drawer-section-label">手账簿选中方式</div>
+            <label class="shelf-mode-option">
+                <input type="radio" name="hb-select-mode" value="single" onchange="setHandbookSelectMode('single')">
+                <span>👆 单击选中</span>
+            </label>
+            <label class="shelf-mode-option">
+                <input type="radio" name="hb-select-mode" value="double" onchange="setHandbookSelectMode('double')">
+                <span>✌️ 双击选中</span>
+            </label>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-label">分类</div>
+            <div class="category-dropdown">
+                <button class="btn category-btn" id="category-btn">📁 全部分类</button>
+                <div class="category-menu" id="category-menu"></div>
+            </div>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-label">设置与帮助</div>
+            <button class="btn" id="drawer-manual-btn"><span class="drawer-emoji">❓ </span>使用手册</button>
+            <button class="btn" id="drawer-mute-btn"><span class="drawer-emoji">🔊 </span>声音开关</button>
+        </div>
+        <div class="drawer-section">
+            <div class="drawer-section-label">账号</div>
+            <div class="account-dropdown">
+                <button class="btn login-btn" id="login-btn" title="账号"><span id="login-icon">👤</span><span class="text-label" id="login-text"> 登录</span><span class="dot-badge" id="login-red-dot" style="display:none;"></span></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="delete-confirm-bar" id="delete-confirm-bar">
+        <span>已选择 <span id="selected-count">0</span> 张</span>
+        <button class="btn" onclick="promptMoveCategory()">📁 移至分类</button>
+        <button class="btn" onclick="toggleOrganizeMode()">取消</button>
+        <button class="btn btn-danger" onclick="confirmDelete()">放入回收站</button>
+    </div>
+
+    <div class="bottom-dock" id="bottom-dock">
+        <span class="dock-pill" id="dock-pill"></span>
+        <button class="dock-btn" id="dock-upload-btn" onclick="document.getElementById('file-input').click()">+ 上传</button>
+        <button class="dock-btn" id="dock-exhibit-btn" onclick="switchMode('exhibit')">🎨 展览</button>
+        <button class="dock-btn" id="dock-third-btn" onclick="handleShelfClick()">📚 书架</button>
+    </div>
+    <!-- 手账模式下的底部横条把手：点击切换 Dock 滚筒 -->
+    <div class="dock-handle" id="dock-handle" aria-label="切换工具栏" role="button"></div>
+
+    <div class="gallery mode-exhibit" id="gallery">
+        <svg id="line-layer"></svg>
+        <div class="empty-tip" id="empty-tip">当前是展览模式，双击屏幕换主题，点击右上角上传</div>
+    </div>
+
+    <div id="toast-overlay">
+        <div class="toast-box">
+            <div class="toast-msg" id="toast-msg"></div>
+        </div>
+    </div>
+
+    <div id="update-notice-overlay">
+        <div class="manual-box update-box">
+            <div class="manual-title">🎉 贴纸馆 V1.7.6 更新啦</div>
+            <div class="update-content">
+                <div class="update-section">
+                    <div class="update-section-title">📚 手账簿手势重做</div>
+                    <ul class="update-list">
+                        <li><b>选中即操作：</b>选中元素后整张纸都是操作区。单指按住空白拖动即可移动，双指在纸面任意位置都能缩放与旋转，且以元素自身为中心原地变化，不会乱飞。</li>
+                        <li><b>选中不再误触：</b>一旦选中，翻页自动让位；点一下空白即退出，翻页立刻恢复。</li>
+                        <li><b>单击 / 双击可选：</b>控制台新增「手账簿选中方式」，默认双击防误触，也可以改成一击即中。</li>
+                        <li><b>旋转与尺寸不再丢：</b>修复刷新后角度、字号、尺寸被重置的老问题。</li>
+                        <li><b>文字会自己长大：</b>缩放文字块时字号同步变化，高度始终由内容撑开。</li>
+                    </ul>
+                </div>
+                <div class="update-section">
+                    <div class="update-section-title">🔊 听觉细节</div>
+                    <ul class="update-list">
+                        <li><b>泡泡音效：</b>选中与新建是柔和的泡泡破裂声，取消选中与删除是一声轻「噗」，翻页是极轻的擦纸声。全部实时合成，随时可在控制台关掉。</li>
+                    </ul>
+                </div>
+            </div>
+            <button class="manual-close-btn" id="update-close-btn">开心收下，开始体验</button>
+            <button class="manual-close-btn" id="update-open-manual-btn" style="background: transparent; color: var(--d); box-shadow: none; text-decoration: underline; margin-top: 8px; font-size: 0.85rem;">查看完整使用手册</button>
+        </div>
+    </div>
+
+    <div id="manual-overlay">
+        <div class="manual-box">
+            <div class="manual-title">提示</div>
+            <div class="tip-tabs">
+                <button class="tip-tab active" data-tab="manual" type="button">用户手册<span class="tab-dot" id="tab-dot-manual"></span></button>
+                <button class="tip-tab" data-tab="settings" type="button">模式设置<span class="tab-dot" id="tab-dot-settings"></span></button>
+            </div>
+            <div id="tip-pane-manual" class="tip-pane active">
+            <div class="manual-content">
+                <div class="manual-section">
+                    <div class="manual-sec-title">🎮 核心玩法与模式</div>
+                    <ul class="manual-list">
+                        <li><b>🖼️ 展览模式</b>拖拽贴纸，体验 3D 悬浮质感。</li>
+                        <li><b>🏀 丢丢模式</b>揪住甩一甩，双击贴纸进行连线。</li>
+                        <li><b>🌊 水族馆模式</b>贴纸自由游动，鼠标靠近会自动避让。</li>
+                        <li><b>📝 便签本</b>点击底部 Dock 的“便签本”，打开专属记事本。</li>
+                    </ul>
+                </div>
+                <div class="manual-section">
+                    <div class="manual-sec-title">📚 手账簿</div>
+                    <ul class="manual-list">
+                        <li><b>进入手账</b>底部 Dock 切到书架 → 手账簿，顶栏可新建、翻页、切换底纹。</li>
+                        <li><b>选中元素</b>默认双击选中；嫌麻烦可在控制台「手账簿选中方式」改成一击即中。</li>
+                        <li><b>整张纸都是操作区</b>选中后，纸面任意位置都能操作这个元素：单指按住空白拖动即可移动；双指捏合缩放、双指绕转旋转，并以元素自身为中心原地变化，不会乱飞。</li>
+                        <li><b>精细调整</b>四角圆点是等比缩放，左下角 ↻ 是旋转，右上角 × 是删除。按住时圆点会变成实心紫色，表示已经抓住。</li>
+                        <li><b>输入文字</b>选中文字块后再单击一次即可进入输入，不会一碰就弹键盘。</li>
+                        <li><b>退出操作</b>点一下纸张空白处即可取消选中，此后横向滑动恢复翻页。</li>
+                    </ul>
+                </div>
+                <div class="manual-section">
+                    <div class="manual-sec-title">🐟 水族馆模式</div>
+                    <ul class="manual-list">
+                        <li><b>速度滑块</b>切到水族馆后，顶栏的“贴纸缩放”会换成“水族馆速度”，共 5 档，拖动即时生效。</li>
+                        <li><b>🍃 静止</b>贴纸彻底停下，方便观赏与截图；尚未游进画面的贴纸仍会先游回来再停。</li>
+                        <li><b>🐢 慢速 / 🐟 基准 / 🐇 快速</b>三档日常速度，鼠标（手指）靠近时贴纸依旧会自动避让。</li>
+                        <li><b>🚀 冲刺</b>30 倍速狂游，撞到边界会反弹，不会穿模飞出屏幕。</li>
+                        <li><b>记忆档位</b>所选档位会自动保存，下次打开水族馆仍是这一档；切回展览模式即恢复缩放滑块。</li>
+                    </ul>
+                </div>
+                <div class="manual-section">
+                    <div class="manual-sec-title">🧭 全新界面导航</div>
+                    <ul class="manual-list">
+                        <li><b>底部 Dock</b>提供“上传”“展览”与“书架”的极速入口。</li>
+                        <li><b>侧边控制台</b>点击顶栏右侧 ⚙️ 唤出，内含整理模式、分类管理和账号回收站。</li>
+                    </ul>
+                </div>
+                <div class="manual-section">
+                    <div class="manual-sec-title">🎨 主题切换</div>
+                    <ul class="manual-list">
+                        <li><b>极简模式</b>在控制台中点击“极简模式”，切换为纯白黑线的极简风格。</li>
+                        <li><b>马卡龙模式</b>在控制台点回“马卡龙模式”，恢复色彩，同时双击屏幕空白处可随机换色换图标。</li>
+                    </ul>
+                </div>
+                <div class="manual-section">
+                    <div class="manual-sec-title">✂️ 贴纸工坊</div>
+                    <ul class="manual-list">
+                        <li><b>一键抠图</b>上传图片后点击“智能抠图”，自动去除背景并添加白边。</li>
+                        <li><b>白边预览</b>上传后可预览白边效果，满意后再保存并合上。</li>
+                    </ul>
+                </div>
+                <div class="manual-section">
+                    <div class="manual-sec-title">☁️ 账号与云同步</div>
+                    <ul class="manual-list">
+                        <li><b>自动同步</b>登录后，添加、删除、分类调整都会在后台静默同步至云端，无需手动操作。</li>
+                        <li><b>账号面板</b>点击控制台里的用户名，可查看当前贴纸/便签数量、最近同步时间，并支持强制手动同步。</li>
+                        <li><b>覆盖云端</b>断网期间改过数据，重新联网会弹出确认框：选“覆盖云端”会把本地这份上传并覆盖云端；只有上传成功才算同步完成，失败会提示“同步失败，请检查网络”。</li>
+                        <li><b>保持云端数据</b>选左边这一项则放弃本地离线改动，直接以云端数据为准。</li>
+                        <li><b>防假离线</b>底层已加入网络熔断：浏览器显示有网但请求失败时会自动判定离线、数据暂存本地，网络恢复后自动追平。</li>
+                        <li><b>忘记密码？</b>请联系管理员进行重置。</li>
+                    </ul>
+                </div>
+            </div>
+            </div>
+            <div id="tip-pane-settings" class="tip-pane"></div>
+            <button class="manual-close-btn" id="manual-close-btn">我知道啦</button>
+        </div>
+    </div>
+
+    <div id="upload-preview-overlay">
+        <div class="upload-preview-box">
+            <div class="manual-title">✨ 白边预览</div>
+            <div class="preview-guest-tip" id="upload-guest-tip" style="display: none;">
+                当前数据保存在本地浏览器，登录后可同步云端防止丢失。
+            </div>
+            <div class="preview-stage">
+                <img id="upload-preview-img" alt="白边预览">
+            </div>
+            <div class="preview-slider-row">
+                <span class="slider-label">白边粗细</span>
+                <input type="range" id="outline-range" min="0" max="10" value="4">
+                <span id="outline-value">4px</span>
+            </div>
+            <div class="ai-rembg-row" style="margin-bottom: 14px; text-align: center;">
+                <button class="btn ai-btn" id="ai-rembg-btn" style="width: 100%; background: color-mix(in srgb, var(--p) 20%, #fff); color: var(--d); border: 1.5px dashed var(--p);">✨ 一键智能抠图</button>
+                <div id="ai-progress-wrap" class="ai-progress-wrap" style="display: none;">
+                    <div id="ai-progress-bar" class="ai-progress-bar"></div>
+                </div>
+            </div>
+            <div class="preview-actions">
+                <button class="btn preview-cancel-btn" id="upload-cancel-btn">取消</button>
+                <button class="btn preview-confirm-btn" id="upload-confirm-btn">添加贴纸</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dialog-overlay">
+        <div class="dialog-box">
+            <div class="dialog-title" id="dialog-title">新建分类</div>
+            <div class="dialog-msg" id="dialog-msg"></div>
+            <input type="text" id="dialog-input" maxlength="12" placeholder="输入分类名称">
+            <div id="auth-form" style="display:none;">
+                <input type="text" id="auth-username" class="auth-input" placeholder="用户名" autocomplete="username" maxlength="32">
+                <input type="password" id="auth-password" class="auth-input" placeholder="密码" autocomplete="current-password">
+                <div class="auth-switch" id="auth-switch"></div>
+            </div>
+            <div id="trash-view" style="display:none;">
+                <div class="trash-empty" id="trash-empty">回收站空空如也</div>
+                <div class="trash-grid" id="trash-grid"></div>
+                <div class="dialog-actions" style="padding-bottom: 0;">
+                    <button class="btn btn-danger" id="empty-trash-btn" style="width: 100%; margin-bottom: 8px;">🗑️ 清空回收站</button>
+                </div>
+                <div class="dialog-actions">
+                    <button class="btn" onclick="closeDialog()">关闭</button>
+                </div>
+            </div>
+            <div class="dialog-actions" id="dialog-actions">
+                <button class="btn" id="dialog-cancel">取消</button>
+                <button class="btn" id="dialog-confirm">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手账簿：挂载点，内容由 js/handbook.js 注入（switchMode('handbook') 时显示） -->
+    <div id="handbook-shell" class="handbook-shell"></div>
+
+    <!-- 便签贴纸面板：全局浮层（从 #notebook-container 内移出，手账模式下也能正常显示） -->
+    <div id="notebook-sticker-panel" class="notebook-sticker-panel">
+        <div class="sticker-panel-sidebar">
+            <div class="sidebar-tab active" data-tab="user">自己</div>
+            <div class="sidebar-tab" data-tab="flower">花卉</div>
+        </div>
+        <div class="sticker-panel-content">
+            <div class="sticker-panel-header">按住贴纸拖到纸上</div>
+            <button class="sticker-upload-btn" id="sticker-panel-upload-btn" type="button" title="本地上传">📤 本地上传</button>
+            <button class="sticker-help-btn" id="sticker-help-btn" type="button">?</button>
+            <div class="sticker-panel-grid" id="sticker-panel-grid"></div>
+        </div>
+    </div>
+
+    <div id="notebook-container" class="notebook-container">
+        <!-- 书本容器 -->
+        <div class="book-wrapper" id="book-wrapper">
+            <!-- 书页内里 -->
+            <div id="book-content" class="book-content">
+                <!-- 花卉层（铺满整个书页，位于书页与文字之下） -->
+                <div id="flower-garden" class="flower-garden"></div>
+                <!-- 顶部工具栏：包含信纸切换、保存、关闭书 -->
+                <div class="notebook-toolbar">
+                    <div class="toolbar-left">
+                        <div class="custom-dropdown" id="paper-style-dropdown">
+                            <button class="btn dropdown-btn" id="paper-style-btn" type="button">
+                                <span id="current-paper-name">样式(基础)</span>
+                                <span class="arrow-icon">▼</span>
+                            </button>
+                            <div class="dropdown-content" id="paper-style-menu">
+                                <!-- 由 JS 动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="toolbar-right">
+                        <button id="notebook-sticker-btn" class="notebook-sticker-btn" type="button">🥰</button>
+                        <button class="btn" onclick="saveDraft()">暂存</button>
+                        <button class="btn btn-primary" onclick="saveNote()">保存并合上</button>
+                    </div>
+                    <!-- 手账专属：字体选择（书页底色回归固定纸色） -->
+                    <div id="note-style-panel" class="note-style-panel">
+                        <div class="custom-dropdown" id="font-style-dropdown">
+                            <button class="btn dropdown-btn" id="font-style-btn" type="button">
+                                <span id="current-font-name">字体(系统)</span>
+                                <span class="arrow-icon">▼</span>
+                            </button>
+                            <div class="dropdown-content" id="font-style-menu">
+                                <!-- 由 JS 动态生成 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 书写区域 -->
+                <div id="paper-wrapper" class="paper-wrapper paper-default">
+                    <!-- 标题栏（信纸内的第一行） -->
+                    <div class="notebook-title-bar">
+                        <input type="text" id="notebook-title-input" class="notebook-title-input" maxlength="24" placeholder="给这张便签起个标题...">
+                    </div>
+                    <!-- 文字层（独立输入） -->
+                    <div id="notebook-paper" class="notebook-paper" contenteditable="true" spellcheck="false" placeholder="在这里写下你的便签吧..."></div>
+                    <!-- 便签贴纸层（锁在纸张内，坐标相对纸张） -->
+                    <div id="note-sticker-layer" class="note-sticker-layer"></div>
+                </div>
+            </div>
+
+            <!-- 封面（最上层） -->
+            <div id="book-cover" class="book-cover">
+                <div class="book-cover-title">沐沐的便签本</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 便签本 -->
+    <div id="note-shelf-overlay">
+        <div class="shelf-title">📚 沐沐的便签本</div>
+        <div id="shelf-container" class="shelf-viewport"></div>
+        <div class="shelf-scroll-indicator">
+            <span onpointerdown="startHoldScroll(-1)" onpointerup="stopHoldScroll()" onpointerleave="stopHoldScroll()">↑</span>
+            <div class="shelf-scroll-line"></div>
+            <span>滑动</span>
+            <div class="shelf-scroll-line"></div>
+            <span onpointerdown="startHoldScroll(1)" onpointerup="stopHoldScroll()" onpointerleave="stopHoldScroll()">↓</span>
+        </div>
+        <button class="shelf-close-btn" onclick="closeNoteShelf()">合上书架</button>
+    </div>
+
+    <div id="mode-transition-overlay"></div>
+
+    <!-- 账号与同步弹窗 -->
+    <!-- v1.7.6：首次进入书架，选择手账簿的选中方式 -->
+    <div id="hb-select-guide" class="manual-overlay" style="z-index: 10060;">
+        <div class="manual-box" style="max-width: 320px; padding: 22px;">
+            <div class="manual-title">✍️ 手账簿怎么选中？</div>
+            <div class="hb-guide-desc">
+                选中贴纸或文字块时，你更喜欢哪种方式？<br>之后可以在控制台「手账簿选中方式」里随时改。
+            </div>
+            <button class="hb-guide-option" onclick="chooseHandbookSelectMode('double')">
+                <span class="hb-guide-emoji">✌️</span>
+                <span><b>双击选中</b><span class="hb-guide-sub">更稳，不易误触（推荐）</span></span>
+            </button>
+            <button class="hb-guide-option" onclick="chooseHandbookSelectMode('single')">
+                <span class="hb-guide-emoji">👆</span>
+                <span><b>单击选中</b><span class="hb-guide-sub">点一下就选中，更快</span></span>
+            </button>
+            <button class="btn" onclick="chooseHandbookSelectMode('double')" style="width:100%; margin-top:8px; background:transparent; box-shadow:none; border:1px solid rgba(0,0,0,.08); color:var(--text-main); opacity:.72; font-size:.8rem;">先不选，用默认的双击</button>
+        </div>
+    </div>
+
+    <div id="account-sync-overlay" class="manual-overlay" style="display:none; z-index: 10050;">
+        <div class="manual-box" style="max-width: 300px; padding: 20px;">
+            <div class="manual-title" id="account-modal-name">账号信息</div>
+
+            <div style="font-size: 0.8rem; color: var(--d); opacity: 0.8; margin-bottom: 12px; text-align: center;">
+                <div>📦 贴纸: <span id="sync-stat-stickers">0</span> 张</div>
+                <div>📝 便签: <span id="sync-stat-notes">0</span> 篇</div>
+                <div>🕒 最近同步: <span id="sync-last-time">尚未同步</span></div>
+            </div>
+
+            <button class="btn" onclick="manualSync()" style="width: 100%; margin-bottom: 12px; padding: 8px; font-size: 0.85rem;">🔄 立即同步到云端</button>
+
+            <div class="account-menu show" id="account-menu" style="position: static; box-shadow: none; border: none; background: transparent; padding: 0; opacity: 1; visibility: visible; transform: none; display: block;">
+                <a id="open-trash-item" style="text-align: center; border-radius: 8px; background: rgba(0,0,0,0.03);">🗑️ 我的回收站</a>
+                <a id="logout-item" class="menu-danger" style="text-align: center; margin-top: 8px; border-radius: 8px; background: rgba(0,0,0,0.03);">🚪 退出登录</a>
+            </div>
+
+            <button class="btn" onclick="closeAccountModal()" style="width: 100%; margin-top: 16px; background: transparent; color: var(--d); box-shadow: none; border: 1px solid rgba(0,0,0,0.1);">关闭</button>
+        </div>
+    </div>
+
+    <script src="js/platform.js?v=1.7.6"></script>
+    <script src="js/config.js?v=1.7.6"></script>
+    <script src="js/audio.js?v=1.7.6"></script>
+    <script src="js/utils.js?v=1.7.6"></script>
+    <script src="js/api.js?v=1.7.6"></script>
+    <script src="js/storage.js?v=1.7.6"></script>
+    <script src="js/upload.js?v=1.7.6"></script>
+    <script src="js/ai-rembg.js?v=1.7.6"></script>
+    <script src="js/physics.js?v=1.7.6"></script>
+    <script src="js/gallery-modes.js?v=1.7.6"></script>
+    <script src="js/notebook.js?v=1.7.6"></script>
+    <script src="js/dialogs.js?v=1.7.6"></script>
+    <script src="js/ui.js?v=1.7.6"></script>
+    <script src="js/handbook.js?v=1.7.6"></script>
+    <script src="js/main.js?v=1.7.6"></script>
+</body>
+</html>
